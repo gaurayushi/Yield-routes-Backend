@@ -72,7 +72,35 @@ describe('requireApiKey middleware', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it('should return 401 when API key header is empty', () => {
+    Object.defineProperty(config, 'ADMIN_API_KEY', {
+      value: 'secret-key',
+      writable: true,
+    });
 
+    const req = mockRequest({
+      'x-api-key': '',
+    });
+
+    const res = mockResponse();
+    const next = mockNext;
+
+    requireApiKey(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        error: expect.objectContaining({
+          code: 'UNAUTHORIZED',
+          message: 'missing or invalid API key',
+        }),
+      }),
+    );
+
+    expect(next).not.toHaveBeenCalled();
+  });
+  
   it('should return 401 when API key is invalid', () => {
     Object.defineProperty(config, 'ADMIN_API_KEY', {
       value: 'secret-key',
